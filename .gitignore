@@ -1,0 +1,7 @@
+.DS_Store
+build/
+tools/host-check/out/
+tools/host-check/h1
+tools/host-check/h2
+*.bin
+*.elf

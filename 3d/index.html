@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Cat Clip · 3D model · Solder & Sugar</title>
+<style>
+:root { --ink:#1d1838; --muted:#6b6a65; --line:#e3ddcc; --cream:#fbf6ea; --card:#fffdf7; --accent:#ef5a82; --blue:#378add; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--cream); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh; }
+.stage { position: relative; min-height: 360px; }
+#c { width: 100%; height: 100%; display: block; touch-action: none; }
+.bar { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.title { font-weight: 700; font-size: 17px; margin-right: auto; }
+.title small { display: block; font-weight: 500; font-size: 12.5px; color: var(--muted); }
+button { font: inherit; cursor: pointer; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 6px 12px; }
+button:hover { border-color: #c9c1aa; }
+button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.keys { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; background: rgba(255,253,247,.92); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 10px; }
+.keys .mood { min-width: 118px; text-align: center; font-weight: 600; }
+.lab { position: absolute; pointer-events: none; font-size: 12.5px; font-weight: 600; background: rgba(255,253,247,.92); border: 1px solid var(--line); border-radius: 7px; padding: 2px 7px; white-space: nowrap; transform: translate(10px, -50%); }
+.lab::before { content: ""; position: absolute; left: -10px; top: 50%; width: 10px; border-top: 1.5px solid #b4ac95; }
+aside { border-left: 1.5px solid var(--line); background: var(--card); display: flex; flex-direction: column; min-height: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 16px 10px; border-bottom: 1.5px solid var(--line); }
+.tabs button { padding: 4px 10px; font-size: 13.5px; }
+.pane { padding: 16px 20px 28px; overflow: auto; flex: 1; }
+.pane h2 { font-size: 19px; margin: 0 0 8px; }
+.pane h3 { font-size: 15px; margin: 18px 0 6px; }
+.pane p, .pane li { color: #3d3a52; }
+.pane ul, .pane ol { padding-left: 20px; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+td, th { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+td.r, th.r { text-align: right; white-space: nowrap; }
+code { font: 12.5px ui-monospace, Menlo, Consolas, monospace; background: #f3ecdb; border-radius: 4px; padding: 1px 4px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 0 6px; margin-right: 4px; }
+.ok { background: #dff3e2; color: #2f7d3b; } .no { background: #fde9e0; color: #b4471f; } .est { background: #fff1c9; color: #8a6400; }
+.part { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; margin: 6px 0; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
+.part.sel { border-color: var(--blue); background: #eef5fc; }
+.part span:last-child { color: var(--muted); font-size: 13px; text-align: right; }
+.moods { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.mcard { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px; cursor: pointer; }
+.mcard.sel { border-color: var(--blue); }
+.mcard canvas { width: 100%; image-rendering: pixelated; border-radius: 6px; display: block; }
+.step { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; cursor: pointer; }
+.step.sel { border-color: var(--blue); background: #eef5fc; }
+.step b { display: block; }
+.warn { border-left: 4px solid #e07a3f; background: #fdf3ea; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+.foot { font-size: 12.5px; color: var(--muted); padding: 10px 20px 16px; border-top: 1.5px solid var(--line); }
+.foot a { color: inherit; }
+@media (max-width: 860px) { .app { grid-template-columns: 1fr; grid-template-rows: 58vh auto; height: auto; } aside { border-left: 0; border-top: 1.5px solid var(--line); } .keys { bottom: 10px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <div id="labs"></div>
+    <div class="bar">
+      <div class="title">Pixel Cat Clip <small>3D model · drag to turn, scroll to zoom</small></div>
+      <button id="bAsm" class="on">Assembled</button>
+      <button id="bExp">Layers</button>
+      <button id="bReset">Reset view</button>
+    </div>
+    <div class="keys">
+      <button id="kBoot" title="BOOT: previous mood">◀ BOOT</button>
+      <div class="mood" id="moodName">Slept well</div>
+      <button id="kKey" title="KEY: next mood">KEY ▶</button>
+      <button id="kSleep" title="Hold KEY for 2 s">Sleep</button>
+    </div>
+  </div>
+  <aside>
+    <div class="tabs" id="tabs"></div>
+    <div class="pane" id="pane"></div>
+    <div class="foot">By Solder &amp; Sugar · <a href="https://www.instagram.com/iot.ai.me/">@iot.ai.me</a> · Full guide and code: <a href="../">the guide</a> · The screen shows the real firmware drawing, ported to the browser.</div>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="../sim/cat.js"></script>
+<script>
+(function () {
+  const T = THREE, $ = (s) => document.querySelector(s);
+
+  // ------------------------------------------------------------ renderer
+  const canvas = $('#c');
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  const scene = new T.Scene();
+  scene.environment = new T.PMREMGenerator(renderer).fromScene(new T.RoomEnvironment(), 0.04).texture;
+  const camera = new T.PerspectiveCamera(30, 1, 5, 3000); camera.up.set(0, 0, 1);
+  const controls = new T.OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.minDistance = 60; controls.maxDistance = 520;
+  const key = new T.DirectionalLight(0xffffff, 0.9); key.position.set(-60, -90, 160); scene.add(key);
+  scene.add(new T.HemisphereLight(0xffffff, 0xe8dcc0, 0.35));
+  const ground = new T.Mesh(new T.CircleGeometry(160, 64), new T.ShadowMaterial({ opacity: 0.08 }));
+  ground.position.z = -0.2; scene.add(ground);
+
+  // ------------------------------------------------------------ materials
+  const M = (c, r, m, o) => new T.MeshPhysicalMaterial(Object.assign({ color: new T.Color(c).convertSRGBToLinear(), roughness: r, metalness: m || 0 }, o || {}));
+  const mat = {
+    pcb: M(0x17171d, 0.45), glass: M(0x0b0b0e, 0.08, 0, { clearcoat: 1, clearcoatRoughness: 0.05 }),
+    btn: M(0xe6e6e6, 0.35), usb: M(0xc9cbd0, 0.28, 1), bat: M(0xcfd3d8, 0.32, 0.7), kapton: M(0xf0b93a, 0.4),
+    tape: M(0xf4f2ec, 0.9), card: M(0xe6d8c2, 0.85), clip: M(0xb8bcc3, 0.22, 1), red: M(0xcf3a2e, 0.45), black: M(0x202024, 0.45), plug: M(0xf2f0ea, 0.5),
+  };
+
+  // ------------------------------------------------------------ screen texture: the real cat
+  const scr = document.createElement('canvas'); scr.width = 320; scr.height = 170;
+  const sctx = scr.getContext('2d');
+  const scrTex = new T.CanvasTexture(scr); scrTex.magFilter = T.NearestFilter; scrTex.minFilter = T.LinearFilter; scrTex.encoding = T.sRGBEncoding;
+  const scrMat = new T.MeshBasicMaterial({ map: scrTex, toneMapped: false });
+
+  // ------------------------------------------------------------ model (mm, from the LilyGO drawing and my parts)
+  const BL = 62.5, BW = 25.4, BT = 1.6, DL = 49, DW = 24.4, DT = 2.4, AL = 42.6, AW = 22.6;
+  const BATL = 50, BATW = 30, BATT = 8, TAPE = 1, CL = 44, CW = 24, CT = 1, BX = -4;
+  const layers = [];   // {group, z0, idx, name, part}
+  function layer(name, idx, z0, part) { const g = new T.Group(); g.userData = { z0, idx }; scene.add(g); layers.push({ g, name, idx, z0, part }); return g; }
+  const box = (w, d, h, m, r) => new T.Mesh(r ? new T.RoundedBoxGeometry(w, d, h, 3, Math.min(r, h / 2 - 0.01)) : new T.BoxGeometry(w, d, h), m);
+
+  // clip: two teardrop plates
+  function teardrop(len, rBig, rSmall, thick, hole) {
+    const s = new T.Shape(), cB = len / 2 - rBig, cS = -len / 2 + rSmall, d = cB - cS, a = Math.asin((rBig - rSmall) / d);
+    s.absarc(cB, 0, rBig, -(Math.PI / 2 + a), Math.PI / 2 + a, false);
+    s.absarc(cS, 0, rSmall, Math.PI / 2 + a, Math.PI * 1.5 - a, false);
+    if (hole) { const h = new T.Path(); const hB = 15 - 2.6 + 2, hS = -15 + 1.2 + 2, dd = hB - hS, aa = Math.asin((2.6 - 1.2) / dd);
+      h.absarc(hB, 0, 2.6, -(Math.PI / 2 + aa), Math.PI / 2 + aa, false); h.absarc(hS, 0, 1.2, Math.PI / 2 + aa, Math.PI * 1.5 - aa, false); s.holes.push(h); }
+    return new T.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.3, bevelSegments: 2, curveSegments: 32 });
+  }
+  let z = 0;
+  const gClip = layer('Snap hair clip, 5 cm', 0, z, 'clip');
+  const top = new T.Mesh(teardrop(50, 7, 3.2, 0.7), mat.clip); top.position.z = 2.4; gClip.add(top);
+  const bot = new T.Mesh(teardrop(47, 6.2, 2.9, 0.7, true), mat.clip); bot.position.set(1, 0, 1.2); bot.rotation.y = 3.2 * Math.PI / 180; gClip.add(bot);
+  z += 3.6;
+  const gCard = layer('Thick card', 1, z, 'card'); { const m = box(CL, CW, CT, mat.card, 0.3); m.position.z = CT / 2; gCard.add(m); } z += CT;
+  const gTape2 = layer('Foam tape', 2, z, 'tape'); { const m = box(CL - 4, CW - 6, TAPE, mat.tape, 0.2); m.position.z = TAPE / 2; gTape2.add(m); } z += TAPE;
+  const gBat = layer('LiPo battery', 3, z, 'battery');
+  { const m = box(BATL, BATW, BATT, mat.bat, 1.4); m.position.set(BX, 0, BATT / 2); gBat.add(m);
+    const k = box(5, BATW - 1, BATT - 0.6, mat.kapton, 0.8); k.position.set(BX + BATL / 2 - 2, 0, BATT / 2); gBat.add(k); }
+  const batTopZ = z; z += BATT;
+  const gTape1 = layer('Foam tape', 4, z, 'tape'); { const m = box(BATL - 8, BW - 6, TAPE, mat.tape, 0.2); m.position.set(BX, 0, TAPE / 2); gTape1.add(m); } z += TAPE;
+  const gBoard = layer('LILYGO T-Display-S3', 5, z, 'board');
+  { const p = box(BL, BW, BT, mat.pcb, 0.5); p.position.z = BT / 2; gBoard.add(p);
+    const DX = -BL / 2 + DL / 2 + 1;
+    const d = box(DL, DW, DT, mat.glass, 0.5); d.position.set(DX, 0, BT + DT / 2); gBoard.add(d);
+    const s = new T.Mesh(new T.PlaneGeometry(AL, AW), scrMat); s.position.set(DX - 1.2, 0, BT + DT + 0.02); gBoard.add(s);
+    [7, -7].forEach((y) => { const b = box(2.6, 3.4, 1.4, mat.btn, 0.4); b.position.set(BL / 2 - 7.5, y, BT + 0.7); gBoard.add(b); });
+    const u = box(7.2, 9, 3.2, mat.usb, 1.2); u.position.set(BL / 2 - 3, 0, BT + 1.6); gBoard.add(u);
+    const pl = box(4.2, 3.4, 2.2, mat.plug, 0.3); pl.position.set(BL / 2 - 14, 0, -1.2); gBoard.add(pl); }
+  // battery wires: rebuilt every frame between the battery and the plug under the board
+  const wires = [new T.Mesh(new T.BufferGeometry(), mat.red), new T.Mesh(new T.BufferGeometry(), mat.black)];
+  wires.forEach((w) => scene.add(w));
+  function buildWires() {
+    const bz = gBat.position.z, pz = gBoard.position.z;
+    [0.9, -0.9].forEach((dy, i) => {
+      const a = new T.Vector3(BX + BATL / 2 + 0.3, dy, bz + BATT / 2), b = new T.Vector3(BL / 2 - 14 + 2.2, dy, pz - 1.2);
+      const c = new T.CatmullRomCurve3([a, new T.Vector3(a.x + 4, dy, a.z + 0.5), new T.Vector3(b.x + 6, dy, (a.z + b.z) / 2 + 2), b]);
+      wires[i].geometry.dispose(); wires[i].geometry = new T.TubeGeometry(c, 40, 0.45, 8, false);
+      wires[i].visible = gBat.visible && gBoard.visible;
+    });
+  }
+
+  // ------------------------------------------------------------ state
+  const U = { camGoal: null, mood: 0, t0: performance.now(), explode: 0, explodeT: 0, asleep: false, labels: true, sel: null, step: null, tOverride: null };
+  const GAP = 12;
+  function placeLayers() {
+    layers.forEach((L) => { L.g.position.z = L.z0 + U.explode * GAP * L.idx; });
+    buildWires();
+  }
+  const MOODS = PixelCat.MOODS;
+  function drawScreen(t) {
+    if (U.asleep) { sctx.fillStyle = '#000'; sctx.fillRect(0, 0, 320, 170); }
+    else PixelCat.paint(sctx, U.mood, t);
+    scrTex.needsUpdate = true;
+  }
+  function setMood(m) { U.mood = (m + 3) % 3; U.asleep = false; $('#moodName').textContent = MOODS[U.mood]; renderMoodCards(); }
+
+  // ------------------------------------------------------------ labels
+  const labs = $('#labs'); const LAB = [];
+  [[gBoard, 'T-Display-S3 board + screen', new T.Vector3(BL / 2, BW / 2, 3)], [gTape1, 'Foam tape', new T.Vector3(BX + (BATL - 8) / 2, BW / 2 - 3, 0.5)],
+   [gBat, 'LiPo battery', new T.Vector3(BX + BATL / 2, BATW / 2, BATT / 2)], [gTape2, 'Foam tape', new T.Vector3((CL - 4) / 2, (CW - 6) / 2, 0.5)],
+   [gCard, 'Thick card', new T.Vector3(CL / 2, CW / 2, 0.5)], [gClip, 'Snap hair clip', new T.Vector3(25, 3, 2.4)]].forEach(([g, t, p]) => {
+    const d = document.createElement('div'); d.className = 'lab'; d.textContent = t; labs.appendChild(d); LAB.push({ g, d, p }); });
+  function placeLabels() {
+    const r = canvas.getBoundingClientRect(), show = U.labels && U.explode > 0.6;
+    LAB.forEach(({ g, d, p }) => {
+      if (!show || !g.visible) { d.style.display = 'none'; return; }
+      const v = p.clone().add(g.position).project(camera);
+      d.style.display = 'block'; d.style.left = ((v.x + 1) / 2 * r.width) + 'px'; d.style.top = ((1 - v.y) / 2 * r.height) + 'px';
+    });
+  }
+
+  // ------------------------------------------------------------ camera
+  const CAMS = { front: [-70, -150, 120], top: [0, -40, 210], side: [-190, -40, 60] };
+  function view(name) { const p = CAMS[name] || CAMS.front, k = U.explode > 0.5 ? 1.45 : 1; camera.position.set(p[0] * k, p[1] * k, p[2] * k + 26 * U.explode); controls.target.set(0, 0, U.explode ? 34 : 8); camera.lookAt(controls.target); controls.update(); }
+  function resize() { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+  window.addEventListener('resize', resize);
+
+  // ------------------------------------------------------------ panel
+  const BOM = [
+    ['LILYGO T-Display-S3 (no pins)', '≈ 24', 'UK shops; about $9 + post from LilyGO'],
+    ['LiPo 3.7 V, 1000–1200 mAh, 1.25 mm plug', '8', 'The Pi Hut, 1200 mAh PicoBlade'],
+    ['Snap hair clips 5 cm with a flat pad, 50 pcs', '4.99', 'Amazon UK'],
+    ['Double-sided foam tape', '2.50', 'The Pi Hut'],
+    ['E6000 glue', '≈ 4', 'craft shop'],
+    ['Thick card or thin plastic', '0', 'at home'],
+    ['USB-C data cable', '0', 'at home'],
+  ];
+  const PARTS = [['board', 'LILYGO T-Display-S3', '62.5 × 25.4 mm, 1.9″ 320 × 170 screen'], ['tape', 'Foam tape, 2 strips', '1 mm'],
+    ['battery', 'LiPo battery', '50 × 30 × 8 mm in this model'], ['card', 'Thick card', '44 × 24 × 1 mm'], ['clip', 'Snap hair clip', '5 cm, flat pad']];
+  const STEPS = [
+    ['Upload the code', 'Board on USB, no battery yet. Check all three moods and sleep.', ['board']],
+    ['Measure the battery', 'Multimeter on the plug: red on red, black on black. 3.7–4.2 V means OK. A minus sign means the wires are swapped.', ['battery']],
+    ['Tape the battery on', 'A strip of foam tape on the back of the board, battery on top, wire tucked in.', ['board', 'tape1', 'battery']],
+    ['Plug it in', 'Red to +. The cat should wake up without USB.', ['board', 'tape1', 'battery']],
+    ['Glue the clip to the card', 'E6000 between the flat pad and the card only. Let it dry for 24 hours.', ['card', 'clip']],
+    ['Card onto the battery', 'Second strip of foam tape. Keep the USB-C port free for charging.', ['board', 'tape1', 'battery', 'tape2', 'card', 'clip']],
+  ];
+  const GROUPS = { board: gBoard, tape1: gTape1, battery: gBat, tape2: gTape2, card: gCard, clip: gClip };
+  const TABS = {
+    how: ['How it works', () => `<h2>How it works</h2>
+      <p>A hair clip with a 1.9″ screen. A pixel cat shows how you slept: <b>slept well</b>, <b>so-so</b> or <b>rough night</b>. You pick the mood with the two buttons on the board. Try them under the model.</p>
+      <ul><li>The ESP32-S3 draws the cat on a grid of 64 × 34 big pixels, about 25 times a second, and repaints only the cells that changed.</li>
+      <li>Hold KEY for 2 seconds and the screen fades out, the board goes to deep sleep. A tap on KEY wakes it on the same mood.</li>
+      <li>It sleeps by itself after 3 hours without a press.</li>
+      <li>No Wi-Fi, no app. Nothing leaves the clip.</li></ul>
+      <p>The board has its own charger: plug USB-C in to charge the battery.</p>`],
+    parts: ['Parts', () => `<h2>Parts</h2><p>Click a part to see it on the model.</p>` + PARTS.map(([k, a, b]) => `<div class="part ${U.sel === k ? 'sel' : ''}" data-part="${k}"><span>${a}</span><span>${b}</span></div>`).join('') + `<p style="margin-top:12px">Sizes come from LilyGO's drawing and my parts. The real battery you buy may be thinner or wider.</p>`],
+    moods: ['Moods', () => `<h2>Moods</h2><div class="moods">` + MOODS.map((m, i) => `<div class="mcard ${U.mood === i ? 'sel' : ''}" data-mood="${i}"><canvas width="320" height="170"></canvas><b>${m}</b></div>`).join('') + `</div>
+      <p>The bonus sketch adds a fourth screen, WE SURVIVED ANOTHER APOCALYPSE, and a hold on BOOT turns the picture upside down.</p>`],
+    build: ['Build', () => `<h2>Build, step by step</h2><p>No soldering if the battery plug fits the board. Click a step to see it.</p>` + STEPS.map(([a, b], i) => `<div class="step ${U.step === i ? 'sel' : ''}" data-step="${i}"><b>${i + 1}. ${a}</b>${b}</div>`).join('') + `<div class="warn">Glue never goes on the battery. Foam tape lets go if you need to take it apart, glue on a LiPo doesn't.</div>`],
+    pins: ['Pins', () => `<h2>Pins the code uses</h2><p>Everything is on the board, there's nothing to wire.</p><table><tr><th>What</th><th>GPIO</th></tr>
+      <tr><td>Screen data D0–D7</td><td><code>39 40 41 42 45 46 47 48</code></td></tr><tr><td>Screen WR, RD, DC, CS, RST</td><td><code>8, 9, 7, 6, 5</code></td></tr>
+      <tr><td>Backlight</td><td><code>38</code></td></tr><tr><td>Screen power (HIGH on battery)</td><td><code>15</code></td></tr><tr><td>BOOT button</td><td><code>0</code></td></tr><tr><td>KEY button, wakes from sleep</td><td><code>14</code></td></tr></table>
+      <p>Arduino IDE: Tools → Pin Numbering → <b>By GPIO number (legacy)</b>.</p>`],
+    prices: ['Prices', () => `<h2>Prices</h2><table><tr><th>Part</th><th class="r">£</th><th>Where</th></tr>` + BOM.map(([a, b, c]) => `<tr><td>${a}</td><td class="r">${b}</td><td>${c}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td class="r"><b>≈ 43</b></td><td></td></tr></table>
+      <p>UK prices with VAT, checked in November 2026. ≈ means my estimate. The clips and the tape come in packs, so a second clip costs about £32.</p>`],
+    plan: ['Plan', () => `<h2>Where it is now</h2><ul style="list-style:none;padding:0">
+      <li><span class="tag ok">works</span>Three moods, buttons, sleep and wake on my board</li>
+      <li><span class="tag ok">works</span>On a battery, as a test. My battery had a 2 mm plug, so I joined the wires without solder. Don't copy that</li>
+      <li><span class="tag est">estimate</span>About 12 hours on 1100–1200 mAh. Not measured yet</li>
+      <li><span class="tag no">not yet</span>Weight of the finished clip</li>
+      <li><span class="tag no">not yet</span>The bonus screen sketch on a real board</li></ul>
+      <h3>Next</h3><p>The cat will show my real sleep score, read from my bedroom sensor box (Room Intelligence). That's the next episode, not in this version.</p>`],
+  };
+  function renderTabs(cur) {
+    $('#tabs').innerHTML = Object.entries(TABS).map(([k, [n]]) => `<button data-tab="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join('');
+    $('#pane').innerHTML = TABS[cur][1](); U.tab = cur; renderMoodCards();
+  }
+  function renderMoodCards() { document.querySelectorAll('.mcard').forEach((c) => { const i = +c.dataset.mood; c.classList.toggle('sel', i === U.mood); PixelCat.paint(c.querySelector('canvas').getContext('2d'), i, 0.8); }); }
+  $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setTab(b.dataset.tab); } });
+  $('#pane').addEventListener('click', (e) => {
+    const p = e.target.closest('.part'), m = e.target.closest('.mcard'), s = e.target.closest('.step');
+    if (p) selectPart(U.sel === p.dataset.part ? null : p.dataset.part);
+    if (m) setMood(+m.dataset.mood);
+    if (s) setStep(U.step === +s.dataset.step ? null : +s.dataset.step);
+  });
+  function setTab(t) { if (t !== 'build') setStep(null, true); if (t !== 'parts') selectPart(null, true); renderTabs(t); }
+  function fade(g, a) { g.traverse((o) => { if (o.material && o.material !== scrMat) { o.material = o.material.clone(); o.material.transparent = a < 1; o.material.opacity = a; } }); }
+  const orig = new Map(); scene.traverse((o) => { if (o.isMesh) orig.set(o, o.material); });
+  function restore() { scene.traverse((o) => { if (o.isMesh && orig.has(o)) o.material = orig.get(o); }); Object.values(GROUPS).forEach((g) => (g.visible = true)); }
+  function selectPart(k, quiet) {
+    U.sel = k; restore();
+    if (k) { Object.entries(GROUPS).forEach(([n, g]) => { const hit = n === k || (k === 'tape' && n.startsWith('tape')); if (!hit) fade(g, 0.18); }); if (U.explodeT < 1) setExplode(1); }
+    if (!quiet) renderTabs('parts');
+  }
+  function setStep(i, quiet) {
+    U.step = i; restore();
+    if (i !== null) { const vis = STEPS[i][2]; Object.entries(GROUPS).forEach(([n, g]) => (g.visible = vis.includes(n))); }
+    if (!quiet) renderTabs('build');
+  }
+  function setExplode(v) { if (U.explodeT !== v) U.camGoal = v ? 300 : 205; U.explodeT = v; $('#bAsm').classList.toggle('on', v === 0); $('#bExp').classList.toggle('on', v === 1); }
+  $('#bAsm').onclick = () => setExplode(0); $('#bExp').onclick = () => setExplode(1);
+  $('#bReset').onclick = () => { view('front'); };
+  $('#kKey').onclick = () => (U.asleep ? (U.asleep = false) : setMood(U.mood + 1));
+  $('#kBoot').onclick = () => { if (!U.asleep) setMood(U.mood - 1); };
+  $('#kSleep').onclick = () => { U.asleep = true; $('#moodName').textContent = 'Asleep'; };
+
+  // ------------------------------------------------------------ loop
+  let lastFrame = 0;
+  function tick(now) {
+    if (window.__pause) { requestAnimationFrame(tick); return; }
+    U.explode += (U.explodeT - U.explode) * 0.12; if (Math.abs(U.explodeT - U.explode) < 0.001) U.explode = U.explodeT;
+    placeLayers();
+    controls.target.z += ((U.explode ? 8 + 26 * U.explode : 8) - controls.target.z) * 0.12;
+    if (now - lastFrame > 40) { drawScreen((now - U.t0) / 1000); lastFrame = now; }
+    if (U.camGoal) { const off = camera.position.clone().sub(controls.target), d = off.length(), nd = d + (U.camGoal - d) * 0.1; camera.position.copy(controls.target.clone().add(off.setLength(nd))); if (Math.abs(nd - U.camGoal) < 0.5) U.camGoal = null; }
+    controls.update(); renderer.render(scene, camera); placeLabels();
+    requestAnimationFrame(tick);
+  }
+
+  // ------------------------------------------------------------ hook for making pictures and GIFs
+  window.__pl = {
+    seek(o) { o = o || {};
+      if (o.mood !== undefined) setMood(o.mood);
+      if (o.view) setExplode(U.explode = o.view === 'exploded' ? 1 : 0);
+      if (o.labels !== undefined) U.labels = !!o.labels;
+      U.camGoal = null; placeLayers(); view(o.cam || 'front'); controls.target.z = 8 + 26 * U.explode; camera.lookAt(controls.target);
+      drawScreen(o.t === undefined ? 0.8 : o.t); controls.update(); renderer.render(scene, camera); placeLabels(); },
+    orbit(a) { const off = camera.position.clone().sub(controls.target); off.applyAxisAngle(new T.Vector3(0, 0, 1), a); camera.position.copy(controls.target.clone().add(off)); camera.lookAt(controls.target); controls.update(); },
+    ex(x) { U.explode = U.explodeT = x; placeLayers(); controls.target.z = 8 + 26 * x; camera.lookAt(controls.target); },
+    screen(m, t) { U.mood = m; drawScreen(t); },
+    still(w, h) { const gv = ground.visible; renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); ground.visible = false;
+      renderer.render(scene, camera); const u = renderer.domElement.toDataURL('image/png'); ground.visible = gv; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); resize(); return u; },
+  };
+
+  resize(); renderTabs((location.hash.slice(1) in TABS) ? location.hash.slice(1) : 'how'); view('front'); drawScreen(0.8);
+  window.__ready = true; requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

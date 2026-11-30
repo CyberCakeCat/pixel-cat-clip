@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Cat Clip · try the screen in your browser</title>
+<style>
+body { margin: 0; background: #fbf6ea; color: #1d1838; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
+h1 { font-size: 24px; margin: 0 0 4px; } p { color: #3d3a52; }
+.board { display: inline-flex; align-items: center; gap: 14px; background: #17171d; border-radius: 22px; padding: 18px; margin: 16px 0; max-width: 100%; }
+canvas { width: min(960px, 78vw); aspect-ratio: 320 / 170; image-rendering: pixelated; display: block; border-radius: 4px; background: #000; }
+.btns { display: flex; flex-direction: column; gap: 12px; }
+button { font: inherit; cursor: pointer; border: 1.5px solid #e3ddcc; background: #fffdf7; border-radius: 10px; padding: 6px 12px; }
+button.on { background: #1d1838; color: #fff; border-color: #1d1838; }
+.side { background: #e6e6e6; border: 0; border-radius: 6px; width: 30px; height: 46px; padding: 0; font-size: 11px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+code { font: 14px ui-monospace, Menlo, Consolas, monospace; background: #f3ecdb; border-radius: 4px; padding: 1px 5px; }
+a { color: inherit; }
+</style></head><body><main>
+<h1>Try the screen in your browser</h1>
+<p>This is the cat from the firmware, drawn by the same code ported to JavaScript (<code>sim/cat.js</code>). The two grey buttons work like the board: KEY is next, BOOT is previous.</p>
+<div class="board"><canvas id="c" width="320" height="170"></canvas>
+  <div class="btns"><button class="side" id="key" title="KEY: next">KEY</button><button class="side" id="boot" title="BOOT: previous">BOOT</button></div></div>
+<div class="row"><b id="name">Slept well</b> ·
+  <button id="sleep">Hold KEY: sleep</button><button id="grid">Show the 64 × 34 grid</button><button id="bonus">Bonus screen</button></div>
+<h2 style="font-size:19px;margin-top:28px">Make your own</h2>
+<ol>
+<li>Download this repo, open <code>sim/cat.js</code> in any text editor and change <code>drawCat()</code>: a colour, the eyes, a new prop.</li>
+<li>Open <code>sim/index.html</code> in your browser (double click) and reload it after every change.</li>
+<li>When you like it, make the same change in <code>firmware/PixelCatClip/PixelCatClip.ino</code>. The functions have the same names, so you or an AI helper can copy it across.</li>
+<li>Upload to the board and look at it on the real screen. Colours on the board are a little different from your monitor.</li>
+</ol>
+<p><a href="../">Back to the guide</a> · <a href="../3d/">3D model</a> · Solder &amp; Sugar, <a href="https://www.instagram.com/iot.ai.me/">@iot.ai.me</a></p>
+</main>
+<script src="cat.js"></script>
+<script>
+const ctx = document.getElementById('c').getContext('2d'); let mood = 0, asleep = false, grid = false, bonus = false; const t0 = performance.now();
+const $ = (i) => document.getElementById(i);
+function frame() {
+  const t = (performance.now() - t0) / 1000;
+  if (asleep) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 170); }
+  else if (bonus) PixelCat.drawSurvived(ctx, t);
+  else PixelCat.paint(ctx, mood, t);
+  if (grid && !asleep) { ctx.fillStyle = 'rgba(29,24,56,.18)'; for (let x = 0; x <= 320; x += 5) ctx.fillRect(x, 0, 0.4, 170); for (let y = 0; y <= 170; y += 5) ctx.fillRect(0, y, 320, 0.4); }
+  setTimeout(frame, 40);
+}
+function name() { $('name').textContent = asleep ? 'Asleep (tap KEY to wake)' : bonus ? 'WE SURVIVED ANOTHER APOCALYPSE' : PixelCat.MOODS[mood]; }
+$('key').onclick = () => { if (asleep) asleep = false; else if (bonus) { bonus = false; mood = 0; } else mood = (mood + 1) % 3; name(); };
+$('boot').onclick = () => { if (!asleep) { bonus = false; mood = (mood + 2) % 3; } name(); };
+$('sleep').onclick = () => { asleep = true; name(); };
+$('grid').onclick = () => { grid = !grid; $('grid').classList.toggle('on', grid); };
+$('bonus').onclick = () => { bonus = !bonus; asleep = false; $('bonus').classList.toggle('on', bonus); name(); };
+frame();
+</script></body></html>
